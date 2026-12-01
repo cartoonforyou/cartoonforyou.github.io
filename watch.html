@@ -2,6 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
+<script>["_rubsddi","_jwmvdmhp","_lruauoxg","_knzslt","_utfudykc"].forEach(function(n){window[n]=window[n]||function(){}})</script>
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     
     <!-- SEO Meta Tags - سيتم تعبئتها ديناميكياً حسب المسلسل/الفيلم -->
@@ -594,6 +596,22 @@
             .related-card img { height: 100px; }
             .related-card h4 { font-size: 12px; }
         }
+
+        /* ===== إصلاحات المشغّل ===== */
+        .player-wrapper{background:#000}
+        .player-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#FFD700;text-align:center;padding:20px;background:linear-gradient(135deg,#1a1a1a,#0a0a0a)}
+        .player-placeholder i{font-size:clamp(36px,8vw,64px)}
+        .player-placeholder p{font-size:clamp(13px,2.5vw,18px);color:#ccc}
+        .player-wrapper iframe{border:0;transition:opacity .3s}
+        .player-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:-4px 0 20px;padding:12px 16px;background:#111;border:1px solid rgba(255,215,0,.25);border-radius:16px}
+        .player-tools .np{display:flex;align-items:center;gap:8px;font-weight:700;color:#FFD700}
+        .player-tools .pt-actions{display:flex;flex-wrap:wrap;gap:8px}
+        .player-tools button,.player-tools a{font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:30px;border:1px solid #FFD700;background:transparent;color:#FFD700;cursor:pointer;text-decoration:none}
+        .player-tools button:hover:not(:disabled),.player-tools a:hover{background:#FFD700;color:#000}
+        .player-tools button:disabled{opacity:.35;cursor:not-allowed}
+        .episodes-grid{max-height:520px;overflow-y:auto;padding:4px}
+        .episode-card:focus-visible{outline:3px solid #FFD700;outline-offset:2px}
+        .ad-container:has(> .ad-banner:empty){display:none}
     </style>
 </head>
 <body>
@@ -800,7 +818,7 @@
                             <span><i class="fas fa-star"></i> ${show.rating}</span>
                         </div>
                         <p class="hero-description">${show.description}</p>
-                        <div class="hero-stats"><div class="stat"><i class="fas fa-clock"></i> المدة: ${show.duration}</div><div class="stat"><i class="fas fa-hd"></i> الجودة: ${show.quality}</div></div>
+                        <div class="hero-stats"><div class="stat"><i class="fas fa-clock"></i> المدة: ${show.duration}</div><div class="stat"><i class="fas fa-video"></i> الجودة: ${show.quality}</div></div>
                     </div>
                 </div>
                 <div class="ad-container"><div class="ad-label">• إعلان •</div><div class="ad-banner" id="ad-under-description"></div></div>
@@ -836,7 +854,7 @@
                     <p class="hero-description">${show.description}</p>
                     <div class="hero-stats">
                         <div class="stat"><i class="fas fa-clock"></i> المدة: ${show.duration}</div>
-                        <div class="stat"><i class="fas fa-hd"></i> الجودة: ${show.quality}</div>
+                        <div class="stat"><i class="fas fa-video"></i> الجودة: ${show.quality}</div>
                         <div class="stat"><i class="fas fa-list"></i> ${show.type === 'movie' ? 'فيلم كامل' : `عدد الحلقات: ${episodeNumbers.length}`}</div>
                     </div>
                 </div>
@@ -854,19 +872,64 @@
         
         document.getElementById('mainContent').innerHTML = html;
         
-        if (show.type === 'series' && episodeNumbers.length > 0) {
-            const episodesGrid = document.getElementById('episodesGrid');
-            episodeNumbers.forEach((epNum, index) => {
-                const card = document.createElement('div'); card.className = 'episode-card' + (index === 0 ? ' active' : '');
-                card.innerHTML = `<div class="episode-number">الحلقة ${epNum}</div><div class="episode-info"><h4>${show.name}</h4><p><i class="fas fa-clock"></i> ${show.duration}</p></div><div class="play-icon"><i class="fas fa-play"></i></div>`;
-                card.onclick = () => { document.querySelectorAll('.episode-card').forEach(c => c.classList.remove('active')); card.classList.add('active'); document.getElementById('videoWrapper').innerHTML = `<iframe src="${episodes[epNum]}" frameborder="0" allowfullscreen></iframe>`; };
-                episodesGrid.appendChild(card);
-            });
-            if (episodes[episodeNumbers[0]]) document.getElementById('videoWrapper').innerHTML = `<iframe src="${episodes[episodeNumbers[0]]}" frameborder="0" allowfullscreen></iframe>`;
-        } else if (show.type === 'movie' && episodes[1]) {
-            document.getElementById('videoWrapper').innerHTML = `<iframe src="${episodes[1]}" frameborder="0" allowfullscreen></iframe>`;
+        // ===== المشغّل =====
+        const wrap = document.getElementById('videoWrapper');
+        const validUrl = u => /\/file\/d\/[\w-]{25,48}\//.test(u || '') && !/example/i.test(u);
+        const isSeries = show.type === 'series';
+        document.querySelector('.player-section').insertAdjacentHTML('afterend', `
+            <div class="player-tools">
+                <div class="np"><i class="fas fa-circle-play"></i> <span id="nowPlaying"></span></div>
+                <div class="pt-actions">
+                    ${isSeries ? '<button type="button" id="prevEp"><i class="fas fa-chevron-right"></i> السابقة</button><button type="button" id="nextEp">التالية <i class="fas fa-chevron-left"></i></button>' : ''}
+                    <a id="openDrive" href="#" target="_blank" rel="noopener"><i class="fas fa-up-right-from-square"></i> فتح في نافذة جديدة</a>
+                </div>
+            </div>`);
+        let currentEp = null;
+        function play(n, scroll) {
+            currentEp = n;
+            const url = episodes[n];
+            document.querySelectorAll('.episode-card').forEach(c => c.classList.toggle('active', +c.dataset.ep === n));
+            document.getElementById('nowPlaying').textContent = isSeries ? `${show.name} - الحلقة ${n}` : show.name;
+            const i = episodeNumbers.indexOf(n);
+            if (isSeries) { document.getElementById('prevEp').disabled = i <= 0; document.getElementById('nextEp').disabled = i >= episodeNumbers.length - 1; }
+            const open = document.getElementById('openDrive');
+            open.style.display = validUrl(url) ? '' : 'none';
+            if (validUrl(url)) open.href = url.replace('/preview', '/view');
+            try { localStorage.setItem('ep:' + show.nameSlug, n); } catch (e) {}
+            if (!validUrl(url)) {
+                wrap.innerHTML = '<div class="player-placeholder"><i class="fas fa-triangle-exclamation"></i><p>هذا الفيديو غير متوفر حالياً</p></div>';
+            } else {
+                wrap.innerHTML = '<div class="player-placeholder"><i class="fas fa-spinner fa-pulse"></i><p>جاري تحميل الفيديو...</p></div>';
+                const f = document.createElement('iframe');
+                f.title = isSeries ? `${show.name} الحلقة ${n}` : show.name;
+                f.allow = 'autoplay; fullscreen; picture-in-picture';
+                f.allowFullscreen = true;
+                f.style.opacity = 0;
+                f.onload = () => { f.style.opacity = 1; const p = wrap.querySelector('.player-placeholder'); if (p) p.remove(); };
+                f.src = url;
+                wrap.appendChild(f);
+            }
+            if (scroll) document.querySelector('.player-section').scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
-        
+        if (isSeries) {
+            const grid = document.getElementById('episodesGrid');
+            episodeNumbers.forEach(n => {
+                const c = document.createElement('div');
+                c.className = 'episode-card'; c.dataset.ep = n; c.tabIndex = 0; c.setAttribute('role', 'button');
+                c.innerHTML = `<div class="episode-number">الحلقة ${n}</div><div class="episode-info"><h4>${show.name}</h4><p><i class="fas fa-clock"></i> ${show.duration}</p></div><div class="play-icon"><i class="fas fa-play"></i></div>`;
+                c.onclick = () => play(n, true);
+                c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(n, true); } };
+                grid.appendChild(c);
+            });
+            document.getElementById('prevEp').onclick = () => play(episodeNumbers[episodeNumbers.indexOf(currentEp) - 1], true);
+            document.getElementById('nextEp').onclick = () => play(episodeNumbers[episodeNumbers.indexOf(currentEp) + 1], true);
+        }
+        if (episodeNumbers.length) {
+            let start = episodeNumbers[0];
+            try { const s = parseInt(localStorage.getItem('ep:' + show.nameSlug)); if (episodes[s]) start = s; } catch (e) {}
+            play(start, false);
+        }
+
         const relatedGrid = document.getElementById('relatedGrid');
         cartoons.filter(c => c.id !== show.id && !c.comingSoon).slice(0, 6).forEach(related => {
             const card = document.createElement('div'); card.className = 'related-card';
