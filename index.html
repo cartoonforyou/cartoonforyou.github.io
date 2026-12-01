@@ -2,6 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
+<script>["_rubsddi","_jwmvdmhp","_lruauoxg","_knzslt","_utfudykc"].forEach(function(n){window[n]=window[n]||function(){}})</script>
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     
     <title>كرتون فور يو | Cartoon for You - منصة كرتون وأنمي وأفلام مجانية</title>
@@ -12,14 +14,14 @@
     
     <meta property="og:title" content="كرتون فور يو | Cartoon for You">
     <meta property="og:description" content="منصة مجانية للكرتون والأنمي والأفلام - تصفح واستمتع بأحدث المسلسلات والأفلام">
-    <meta property="og:image" content="images/cartoon_for_you_gold.webp">
+    <meta property="og:image" content="https://cartoonforyou.github.io/images/cartoon_for_you_gold.webp">
     <meta property="og:url" content="https://cartoonforyou.github.io/">
     <meta property="og:type" content="website">
     
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="كرتون فور يو | Cartoon for You">
     <meta name="twitter:description" content="منصة مجانية للكرتون والأنمي والأفلام">
-    <meta name="twitter:image" content="images/cartoon_for_you_gold.webp">
+    <meta name="twitter:image" content="https://cartoonforyou.github.io/images/cartoon_for_you_gold.webp">
     
     <link rel="icon" type="image/webp" href="images/ic.webp">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -68,8 +70,6 @@
             min-height: 100vh;
             display: flex;
             flex-direction: column;
-            opacity: 0;
-            transition: opacity 0.5s ease;
         }
 
         body.loaded { opacity: 1; }
@@ -571,6 +571,24 @@
             .slider-btn { width: 28px; height: 28px; font-size: 12px; }
             .section-badge i { font-size: 20px; }
         }
+
+        /* ===== إصلاحات ===== */
+        body{opacity:1}
+        body.light-mode{--gold:#b07d00;--gold-dark:#8a6200}
+        .categories-section{top:var(--hh,80px)}
+        .slider-prev{left:auto;right:20px}.slider-next{right:auto;left:20px}
+        .slide{display:flex;align-items:center;gap:clamp(14px,3vw,40px);height:clamp(230px,38vw,520px);padding:clamp(14px,3vw,36px) clamp(46px,6vw,84px);aspect-ratio:auto;background:#000;overflow:hidden;color:inherit;text-decoration:none}
+        .slide .slide-bg{position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(26px) brightness(.4)}
+        .slide .slide-img{position:relative;flex:none;height:100%;width:auto;aspect-ratio:2/3;object-fit:cover;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+        .slide:hover img{transform:none}
+        .slide-info{position:relative;background:none;padding:0}
+        .slide-info h2{font-size:clamp(16px,3.2vw,36px)}
+        .slide-info p{font-size:clamp(11px,1.6vw,16px)}
+        .cartoon-list{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+        .cartoon-list li{padding:0}
+        .cartoon-list li a{display:block;padding:12px;color:inherit;text-decoration:none;border-radius:20px}
+        .cartoon-list li img{height:auto;aspect-ratio:2/3;background:var(--bg-secondary)}
+        .cartoon-list li:focus-within,.slide:focus-visible,.category-btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     </style>
 </head>
 <body>
@@ -609,8 +627,8 @@
 <div class="categories-section">
     <div class="categories-wrapper">
         <button class="category-btn active" data-category="all"><i class="fas fa-th-large"></i> الجميع</button>
-        <button class="category-btn" data-category="movie"><i class="fas fa-film"></i> 🎬 أفلام</button>
-        <button class="category-btn" data-category="series"><i class="fas fa-tv"></i> 📺 مسلسلات</button>
+        <button class="category-btn" data-category="movie"><i class="fas fa-film"></i> أفلام</button>
+        <button class="category-btn" data-category="series"><i class="fas fa-tv"></i> مسلسلات</button>
     </div>
 </div>
 
@@ -711,68 +729,52 @@
         document.getElementById('lastUpdate').innerText = new Date().toLocaleDateString('ar-EG');
     }
 
+    const FALLBACK = 'images/cartoon_for_you_gold.webp';
+    const img = (it, cls, lazy) => `<img ${cls ? `class="${cls}" ` : ''}src="${it.img}" alt="${it.name}" loading="${lazy}" onerror="this.onerror=null;this.src='${FALLBACK}'">`;
+    const link = it => `watch.html?name=${it.nameSlug}`;
+
     function buildSlider() {
         if (sliderItems.length === 0) return;
-        
         document.getElementById('slider').innerHTML = sliderItems.map(item => `
-            <div class="slide" data-slug="${item.nameSlug}" data-coming-soon="${item.comingSoon || false}">
-                <img src="${item.img}" alt="${item.name}" loading="eager">
+            <a class="slide" href="${link(item)}">
+                <img class="slide-bg" src="${item.img}" alt="" aria-hidden="true" onerror="this.remove()">
+                ${img(item, 'slide-img', 'eager')}
                 <div class="slide-info">
                     <span class="slide-badge"><i class="fas fa-star"></i> جديد ${item.year}</span>
                     <h2>${item.name}</h2>
                     <p>${getCategoryName(item.category)} • ${getTypeIcon(item.type)}</p>
                 </div>
-            </div>
-        `).join('');
-        
-        document.querySelectorAll('.slide').forEach(slide => {
-            const isComingSoon = slide.dataset.comingSoon === 'true';
-            if (isComingSoon) {
-                slide.addEventListener('click', () => alert('🔜 هذا العمل قريباً سيتم إضافته!'));
-            } else {
-                slide.addEventListener('click', () => window.location.href = `watch.html?name=${slide.dataset.slug}`);
-            }
-        });
-        
+            </a>`).join('');
         document.getElementById('sliderDots').innerHTML = sliderItems.map((_, i) => `<div class="dot ${i === 0 ? 'active' : ''}" data-dot-index="${i}"></div>`).join('');
         document.querySelectorAll('.dot').forEach(dot => dot.addEventListener('click', () => { goToSlide(parseInt(dot.dataset.dotIndex)); resetAutoSlide(); }));
     }
 
-    function goToSlide(i) { 
-        currentSlide = i; 
-        document.getElementById('slider').style.transform = `translateX(-${currentSlide * 100}%)`; 
-        document.querySelectorAll('.dot').forEach((d, idx) => d.classList.toggle('active', idx === currentSlide)); 
+    // الصفحة RTL: الشريحة التالية تظهر بالإزاحة نحو اليمين (+)
+    function goToSlide(i) {
+        currentSlide = i;
+        document.getElementById('slider').style.transform = `translateX(${currentSlide * 100}%)`;
+        document.querySelectorAll('.dot').forEach((d, idx) => d.classList.toggle('active', idx === currentSlide));
     }
-    
     function nextSlide() { goToSlide((currentSlide + 1) % sliderItems.length); }
     function prevSlide() { goToSlide((currentSlide - 1 + sliderItems.length) % sliderItems.length); }
     function startAutoSlide() { if (autoSlideInterval) clearInterval(autoSlideInterval); autoSlideInterval = setInterval(nextSlide, 5000); }
     function resetAutoSlide() { clearInterval(autoSlideInterval); startAutoSlide(); }
-    
+
     function filterAndSort() {
         let filtered = cartoons.filter(c => currentType === "all" || c.type === currentType);
-        if (currentSearch) filtered = filtered.filter(c => c.name.toLowerCase().includes(currentSearch.toLowerCase()) || c.nameAr.toLowerCase().includes(currentSearch.toLowerCase()));
+        if (currentSearch) { const q = currentSearch.toLowerCase(); filtered = filtered.filter(c => c.name.toLowerCase().includes(q) || c.nameAr.toLowerCase().includes(q)); }
         if (currentSort === "name-asc") filtered.sort((a,b) => a.name.localeCompare(b.name));
         else if (currentSort === "name-desc") filtered.sort((a,b) => b.name.localeCompare(a.name));
-        
-        document.getElementById('cartoonList').innerHTML = filtered.map(item => `
-            <li data-slug="${item.nameSlug}" data-coming-soon="${item.comingSoon || false}">
+        document.getElementById('cartoonList').innerHTML = filtered.length ? filtered.map(item => `
+            <li>
                 ${item.isNew && !item.comingSoon ? '<span class="new-badge"><i class="fas fa-star"></i> جديد</span>' : ''}
                 ${item.comingSoon ? '<span class="coming-soon-badge"><i class="fas fa-clock"></i> قريباً</span>' : ''}
-                <img src="${item.img}" alt="${item.name}" loading="lazy">
-                <h3>${item.name}</h3>
-                <div class="card-category">${getCategoryIcon(item.category)} ${getCategoryName(item.category)} • ${getTypeIcon(item.type)}</div>
-            </li>
-        `).join('');
-        
-        document.querySelectorAll('.cartoon-list li').forEach(li => {
-            const isComingSoon = li.dataset.comingSoon === 'true';
-            if (isComingSoon) {
-                li.addEventListener('click', () => alert('🔜 هذا العمل قريباً سيتم إضافته!'));
-            } else {
-                li.addEventListener('click', () => window.location.href = `watch.html?name=${li.dataset.slug}`);
-            }
-        });
+                <a href="${link(item)}">
+                    ${img(item, '', 'lazy')}
+                    <h3>${item.name}</h3>
+                    <div class="card-category">${getCategoryIcon(item.category)} ${getCategoryName(item.category)} • ${getTypeIcon(item.type)}</div>
+                </a>
+            </li>`).join('') : '<li class="no-results">لا توجد نتائج مطابقة لبحثك</li>';
         document.getElementById('resultCount').innerText = `عرض ${filtered.length} من ${cartoons.length} عنوان`;
     }
 
@@ -804,14 +806,12 @@
     window.addEventListener('scroll', () => document.getElementById('backToTop').classList.toggle('show', window.scrollY > 300));
     document.getElementById('backToTop').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
     
-    // Page Load
-    window.addEventListener('load', () => { 
-        document.body.classList.add('loaded'); 
-        updateStats(); 
-        buildSlider(); 
-        startAutoSlide(); 
-        filterAndSort(); 
-    });
+    // التشغيل مباشرة (بدون انتظار load حتى لا تعلّق الإعلانات الصفحة)
+    const hdr = document.querySelector('header');
+    const setHH = () => document.documentElement.style.setProperty('--hh', hdr.offsetHeight + 'px');
+    setHH(); window.addEventListener('resize', setHH);
+    document.body.classList.add('loaded');
+    updateStats(); buildSlider(); startAutoSlide(); filterAndSort();
 </script>
 </body>
 </html>
